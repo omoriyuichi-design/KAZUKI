@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>正負の数 3択クイズ（名前付きランキング）</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; background-color: #f0f8ff; }
+  h1 { color: #333; }
+  button { font-size: 20px; padding: 10px 20px; margin: 10px; cursor: pointer; transition: 0.3s; }
+  #score, #timer { font-size: 18px; margin-top: 20px; }
+  #question-box { font-size: 24px; margin: 30px 0; }
+  #ranking { margin-top: 20px; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<h1>正負の数 3択クイズ</h1>
+
+<div id="name-input-section">
+  名前を入力してください： <input type="text" id="player-name">
+  <button onclick="startGame()">スタート</button>
+</div>
+
+<div id="quiz-section" style="display:none;">
+  <div id="question-box"></div>
+  <div id="buttons"></div>
+  <div id="timer"></div>
+  <div id="score"></div>
+  <div id="ranking"></div>
+</div>
+
+<audio id="correct-sound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+<audio id="wrong-sound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+<audio id="celebrate-sound" src="https://www.soundjay.com/human/sounds/applause-8.mp3"></audio>
+
+<script>
+let playerName = "";
+let score = 0;
+let questionCount = 0;
+const totalQuestions = 10;
+const timeLimit = 10;
+let timerId;
+
+function formatExpression(a, op, b) {
+    if (op === "+" && b < 0) return `${a} + (${b})`;
+    if (op === "-" && b < 0) return `${a} - (${b})`;
+    return `${a} ${op} ${b}`;
+}
+
+function generateQuestion() {
+    let a = Math.floor(Math.random() * 21) - 10;
+    let b = Math.floor(Math.random() * 21) - 10;
+    let op = Math.random() < 0.5 ? "+" : "-";
+    let answer = op === "+" ? a + b : a - b;
+
+    let choices = [answer];
+    while (choices.length < 3) {
+        let wrong = answer + Math.floor(Math.random() * 11) - 5;
+        if (!choices.includes(wrong)) choices.push(wrong);
+    }
+    choices.sort(() => Math.random() - 0.5);
+
+    return {a, b, op, answer, choices};
+}
+
+function startTimer(callback) {
+    let timeLeft = timeLimit;
+    document.getElementById("timer").innerText = `残り時間: ${timeLeft}秒`;
+    timerId = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").innerText = `残り時間: ${timeLeft}秒`;
+        if (timeLeft <= 0) {
+            clearInterval(timerId);
+            callback();
+        }
+    }, 1000);
+}
+
+function saveScore(name, score) {
+    let ranking = JSON.parse(localStorage.getItem("quizRanking") || "[]");
+    ranking.push({name: name, score: score});
+    ranking.sort((a, b) => b.score - a.score);
+    if (ranking.length > 5) ranking = ranking.slice(0, 5);
+    localStorage.setItem("quizRanking", JSON.stringify(ranking));
+    return ranking;
+}
+
+function showRanking() {
+    let ranking = JSON.parse(localStorage.getItem("quizRanking") || "[]");
+    let rankingDiv = document.getElementById("ranking");
+    if (ranking.length === 0) {
+        rankingDiv.innerText = "";
+        return;
+    }
+    rankingDiv.innerHTML = "<strong>🏆 名前付きランキング（上位5名）</strong><br>" +
+        ranking.map((r, i) => `${i+1}. ${r.name} : ${r.score}/${totalQuestions}`).join("<br>");
+}
+
+function showQuestion() {
+    if (questionCount >= totalQuestions) {
+        document.getElementById("question-box").innerText = "🎉 ゲーム終了！ 🎉";
+        document.getElementById("buttons").innerHTML = "";
+        document.getElementById("timer").innerText = "";
+        document.getElementById("score").innerText = `${playerName} の得点: ${score}/${totalQuestions}`;
+        document.getElementById("celebrate-sound").play();
+
+        saveScore(playerName, score);
+        showRanking();
+        return;
+    }
+
+    let q = generateQuestion();
+    document.getElementById("question-box").innerText = `第${questionCount+1}問: ${formatExpression(q.a, q.op, q.b)} = ?`;
+
+    let buttonsDiv = document.getElementById("buttons");
+    buttonsDiv.innerHTML = "";
+
+    q.choices.forEach(choice => {
+        let btn = document.createElement("button");
+        btn.innerText = choice;
+        btn.onclick = () => {
+            clearInterval(timerId);
+            if (choice === q.answer) {
+                score++;
+                btn.style.backgroundColor = "#90ee90";
+                document.getElementById("correct-sound").play();
+            } else {
+                btn.style.backgroundColor = "#ff7f7f";
+                document.getElementById("wrong-sound").play();
+            }
+            Array.from(buttonsDiv.children).forEach(b => b.disabled = true);
+
+            setTimeout(() => {
+                questionCount++;
+                showQuestion();
+            }, 800);
+        };
+        buttonsDiv.appendChild(btn);
+    });
+
+    startTimer(() => {
+        Array.from(buttonsDiv.children).forEach(b => b.disabled = true);
+        questionCount++;
+        showQuestion();
+    });
+}
+
+function startGame() {
+    let nameInput = document.getElementById("player-name").value.trim();
+    if (nameInput === "") {
+        alert("名前を入力してください！");
+        return;
+    }
+    playerName = nameInput;
+    document.getElementById("name-input-section").style.display = "none";
+    document.getElementById("quiz-section").style.display = "block";
+    score = 0;
+    questionCount = 0;
+    showQuestion();
+    showRanking();
+}
+</script>
+
+</body>
+</html>
+quiz_game2 - 藤田一輝.html
+quiz_game2 - 藤田一輝.html を表示しています。
+    
+  </body>
+  
+</html>
